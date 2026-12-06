@@ -467,7 +467,7 @@ async function findPlaces(name, count) {
 
     const response = await fetch(apiURLGeocoding);
     if (!response.ok) {
-        throw new Error("We could not get the weather information.\nPlease try again later.");
+        throw failedRequestError(response);
     }
 
     const data = await response.json();
@@ -580,9 +580,21 @@ async function fetchWeatherAt(latitude, longitude) {
 
     const responseWeather = await fetch(apiURLWeather);
     if (!responseWeather.ok) {
-        throw new Error("We could not get the weather information.\nPlease try again later.");
+        throw failedRequestError(responseWeather);
     }
     return responseWeather.json();
+}
+
+// The error to show when Open-Meteo turns a request down.
+// Status 429 means Open-Meteo's free limit has been used up for the visitor's internet address,
+// which can be shared with other homes on the same internet provider, so it gets its own explanation.
+function failedRequestError(response) {
+    if (response.status === 429) {
+        return new Error(
+            "The weather service has had too many requests from your network.\nPlease try again later or use a different network.",
+        );
+    }
+    return new Error("We could not get the weather information.\nPlease try again later.");
 }
 
 // Turn Open-Meteo's answer into the HTML for the weather card
